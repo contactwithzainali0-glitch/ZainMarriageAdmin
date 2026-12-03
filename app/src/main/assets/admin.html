@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+body{font-family:Arial;background:#f1f5f9;margin:0;padding:16px;color:#172033}
+.card{background:white;padding:18px;border-radius:15px;margin-bottom:15px;box-shadow:0 3px 12px #0001}
+h2{color:#14532d}
+input,select,button{box-sizing:border-box;width:100%;padding:13px;margin:7px 0;border:1px solid #ddd;border-radius:9px;font-size:15px}
+button{background:#166534;color:white;border:0;font-weight:bold}
+.profile{background:white;padding:15px;border-radius:12px;margin:12px 0}
+.photo{width:100%;max-height:260px;object-fit:contain;border-radius:10px}
+.small{color:#64748b;font-size:13px}
+.hidden{display:none}
+.stats{font-size:23px;font-weight:bold;color:#166534}
+</style>
+</head>
+<body>
+
+<div class="card">
+<h2>Zain Marriage Bureau Admin</h2>
+<div id="status">Admin Login</div>
+</div>
+
+<div class="card" id="login">
+<input id="email" type="email" placeholder="Admin Email">
+<input id="password" type="password" placeholder="Password">
+<button onclick="loginAdmin()">Login</button>
+<p id="message"></p>
+</div>
+
+<div id="dashboard" class="hidden">
+<div class="card">
+<div>Total Profiles</div>
+<div class="stats" id="total">0</div>
+<div class="small" id="counts"></div>
+<button onclick="loadProfiles()">Refresh Profiles</button>
+<button onclick="logout()" style="background:#991b1b">Logout</button>
+</div>
+
+<div class="card">
+<input id="search" placeholder="Search name, city or phone" oninput="showProfiles()">
+<select id="gender" onchange="showProfiles()">
+<option value="">All Profiles</option>
+<option value="Male">Male</option>
+<option value="Female">Female</option>
+</select>
+</div>
+
+<div id="profiles">Loading...</div>
+</div>
+
+<script>
+const URL="https://piowdgkswketgkjzaeex.supabase.co";
+const KEY="sb_publishable_N611B67YEHdCY99_PnJVNw_CEErLTH_";
+const db=supabase.createClient(URL,KEY);
+let all=[];
+
+async function loginAdmin(){
+message.textContent="Logging in...";
+const {data,error}=await db.auth.signInWithPassword({
+email:email.value.trim(),
+password:password.value
+});
+if(error){message.textContent=error.message;return;}
+if(data.user.app_metadata?.role!=="admin"){
+await db.auth.signOut();
+message.textContent="Admin permission required.";
+return;
+}
+login.classList.add("hidden");
+dashboard.classList.remove("hidden");
+status.textContent="Admin logged in";
+loadProfiles();
+}
+
+async function logout(){
+await db.auth.signOut();
+dashboard.classList.add("hidden");
+login.classList.remove("hidden");
+status.textContent="Admin Login";
+}
+
+async function loadProfiles(){
+profiles.textContent="Loading...";
+const {data,error}=await db.from("profiles")
+.select("*").order("created_at",{ascending:false});
+if(error){profiles.textContent=error.message;return;}
+all=data||[];
+total.textContent=all.length;
+const male=all.filter(p=>p.gender==="Male").length;
+const female=all.filter(p=>p.gender==="Female").length;
+counts.textContent="Male: "+male+" | Female: "+female;
+showProfiles();
+}
+
+async function showProfiles(){
+const term=search.value.toLowerCase();
+const g=gender.value;
+const list=all.filter(p=>
+(!g||p.gender===g) &&
+[p.name,p.city,p.phone].some(v=>String(v||"").toLowerCase().includes(term))
+);
+profiles.innerHTML="";
+if(!list.length){profiles.textContent="No profiles found";return;}
+
+for(const p of list){
+const div=document.createElement("div");
+div.className="profile";
+if(p.photo_path){
+const {data}=await db.storage.from("profile-photos")
+.createSignedUrl(p.photo_path,3600);
+if(data?.signedUrl){
+const img=document.createElement("img");
+img.src=data.signedUrl;
+img.className="photo";
+div.appendChild(img);
+}
+}
+const fields=[
+"Name: "+p.name,"Age: "+p.age,"Gender: "+p.gender,
+"City: "+p.city,"Education: "+p.education,
+"Profession: "+p.profession,
+"Marital Status: "+p.marital_status,
+"Parents: "+p.parents_status,
+"Requirements: "+p.requirements,
+"Phone: "+p.phone
+];
+fields.forEach(t=>{
+const el=document.createElement("p");
+el.textContent=t;
+div.appendChild(el);
+});
+const del=document.createElement("button");
+del.textContent="Delete Profile";
+del.style.background="#991b1b";
+del.onclick=async()=>{
+if(!confirm("Delete this profile?"))return;
+const {error}=await db.from("profiles").delete().eq("id",p.id);
+if(error){alert(error.message);return;}
+loadProfiles();
+};
+div.appendChild(del);
+profiles.appendChild(div);
+}
+}
+</script>
+</body>
+</html>

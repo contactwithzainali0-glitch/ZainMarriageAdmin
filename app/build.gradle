@@ -1,0 +1,16 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.zain.marriageadmin'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.zain.marriageadmin'
+        minSdk 23
+        targetSdk 35
+        versionCode 1
+        versionName '1.0'
+    }
+}

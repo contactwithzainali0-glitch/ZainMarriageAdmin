@@ -2,7 +2,7 @@
 <html>
 <head>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <style>
 body{font-family:Arial;background:#f1f5f9;margin:0;padding:16px;color:#172033}
 .card{background:white;padding:18px;border-radius:15px;margin-bottom:15px;box-shadow:0 3px 12px #0001}
@@ -54,7 +54,7 @@ button{background:#166534;color:white;border:0;font-weight:bold}
 <script>
 const URL="https://piowdgkswketgkjzaeex.supabase.co";
 const KEY="sb_publishable_N611B67YEHdCY99_PnJVNw_CEErLTH_";
-window.dbClient=window.supabase.createClient(URL,KEY);
+window.dbClient=supabase.createClient(URL,KEY);
 let all=[];
 
 async function loginAdmin(){

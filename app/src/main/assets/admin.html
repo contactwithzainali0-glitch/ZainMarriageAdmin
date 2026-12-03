@@ -54,7 +54,7 @@ button{background:#166534;color:white;border:0;font-weight:bold}
 <script>
 const URL="https://piowdgkswketgkjzaeex.supabase.co";
 const KEY="sb_publishable_N611B67YEHdCY99_PnJVNw_CEErLTH_";
-const db=supabase.createClient(URL,KEY);
+window.dbClient=window.supabase.createClient(URL,KEY);
 let all=[];
 
 async function loginAdmin(){
@@ -62,7 +62,7 @@ const msg=document.getElementById("message");
 msg.textContent="Connecting to Supabase...";
 try {
 const result=await Promise.race([
-db.auth.signInWithPassword({
+window.dbClient.auth.signInWithPassword({
 email:document.getElementById("email").value.trim(),
 password:document.getElementById("password").value
 }),
@@ -71,7 +71,7 @@ new Promise((_,reject)=>setTimeout(()=>reject(new Error("Connection timed out. C
 const {data,error}=result;
 if(error){msg.textContent="Login error: "+error.message;return;}
 if(data.user.app_metadata?.role!=="admin"){
-await db.auth.signOut();
+await window.dbClient.auth.signOut();
 msg.textContent="Admin permission required.";
 return;
 }
@@ -85,7 +85,7 @@ msg.textContent="Login error: "+e.message;
 }
 
 async function logout(){
-await db.auth.signOut();
+await window.dbClient.auth.signOut();
 document.getElementById("dashboard").classList.add("hidden");
 document.getElementById("login").classList.remove("hidden");
 document.getElementById("status").textContent="Admin Login";
@@ -93,7 +93,7 @@ document.getElementById("status").textContent="Admin Login";
 
 async function loadProfiles(){
 document.getElementById("profiles").textContent="Loading...";
-const {data,error}=await db.from("profiles")
+const {data,error}=await window.dbClient.from("profiles")
 .select("*").order("created_at",{ascending:false});
 if(error){document.getElementById("profiles").textContent=error.message;return;}
 all=data||[];
@@ -118,7 +118,7 @@ for(const p of list){
 const div=document.createElement("div");
 div.className="profile";
 if(p.photo_path){
-const {data}=await db.storage.from("profile-photos")
+const {data}=await window.dbClient.storage.from("profile-photos")
 .createSignedUrl(p.photo_path,3600);
 if(data?.signedUrl){
 const img=document.createElement("img");
@@ -146,7 +146,7 @@ del.textContent="Delete Profile";
 del.style.background="#991b1b";
 del.onclick=async()=>{
 if(!confirm("Delete this profile?"))return;
-const {error}=await db.from("profiles").delete().eq("id",p.id);
+const {error}=await window.dbClient.from("profiles").delete().eq("id",p.id);
 if(error){alert(error.message);return;}
 loadProfiles();
 };
